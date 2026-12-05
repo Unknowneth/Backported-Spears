@@ -11,7 +11,12 @@
     "KnockbackEnchantmentMixin",
     "LivingEntityMixin",
     "LuckEnchantmentMixin",
-    "ServerPlayerEntityMixin"
+    "MeleeAttackGoalMixin",
+    "MobEntityMixin",
+    "PiglinEntityMixin",
+    "ServerPlayerEntityMixin",
+    "TridentItemMixin",
+    "ZombifiedPiglinEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -26,6 +31,8 @@
     "HeldItemRendererMixin",
     "ItemRendererMixin",
     "MinecraftClientMixin",
-    "ModelPredicateProviderRegistryMixin"
+    "ModelPredicateProviderRegistryMixin",
+    "PiglinEntityModelMixin",
+    "ZombieEntityModelMixin"
   ]
 }
