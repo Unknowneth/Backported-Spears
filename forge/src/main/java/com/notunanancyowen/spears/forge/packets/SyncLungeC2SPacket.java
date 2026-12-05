@@ -31,7 +31,7 @@ public class SyncLungeC2SPacket {
             if(sp != null && sp.getId() == playerId && sp.getMainHandStack().getItem() instanceof SpearItem) {
                 ItemStack stack = sp.getMainHandStack();
                 int lunge = stack.getEnchantmentLevel(Spears.LUNGE);
-                if(!sp.isFallFlying() && !sp.isTouchingWater() && sp.getHungerManager().getFoodLevel() > 5 && lunge > 0) {
+                if((!sp.isFallFlying() || Spears.makeConfig().getOrDefault("can_use_lunge_while_gliding", false)) && (!sp.isTouchingWater() || Spears.makeConfig().getOrDefault("can_use_lunge_while_in_water", false)) && sp.getHungerManager().getFoodLevel() > 5 && lunge > 0) {
                     Vec3d vec3d2 = SpearItem.transformLocalPos(SpearItem.getYawAndPitch(sp.getRotationVector()), new Vec3d(0, 0, 1)).multiply(new Vec3d(1, 0, 1)).multiply(lunge * 0.458);
                     sp.addVelocity(vec3d2);
                     sp.velocityModified = true;
