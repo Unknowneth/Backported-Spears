@@ -1,14 +1,17 @@
 package com.notunanancyowen.spears.forge;
 
 import com.notunanancyowen.spears.SpearsClient;
+import com.notunanancyowen.spears.criteria.SpearedMobs;
 import com.notunanancyowen.spears.enchantments.Lunge;
 import com.notunanancyowen.spears.forge.packets.PlayerStabC2SPacket;
 import com.notunanancyowen.spears.forge.packets.SyncLungeC2SPacket;
+import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.stat.StatType;
 import net.minecraft.util.Identifier;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -22,6 +25,8 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 import com.notunanancyowen.spears.Spears;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -33,19 +38,20 @@ public final class SpearsForge {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, "minecraft");
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "minecraft");
     private static final DeferredRegister<Enchantment> ENCHANTMENTS = DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, "minecraft");
+    private static final DeferredRegister<StatType<?>> CRITERIA = DeferredRegister.create(ForgeRegistries.STAT_TYPES, "minecraft");
     private static final DeferredRegister<Item> ELECTRUM_ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "oreganized");
     private static final DeferredRegister<Item> DRAGON_ITEMS1 = DeferredRegister.create(ForgeRegistries.ITEMS, "dragonloot");
     private static final DeferredRegister<Item> DRAGON_ITEMS2 = DeferredRegister.create(ForgeRegistries.ITEMS, "ender_dragon_loot");
     private static final DeferredRegister<Item> ENDERITE_ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "enderitemod");
     private static final DeferredRegister<Item> CAVERNS_AND_CHASMS_ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "caverns_and_chasms");
     static {
-        SOUNDS.register("item.spear.attack", () -> Spears.SPEAR_ATTACK);
-        SOUNDS.register("item.spear.hit", () -> Spears.SPEAR_HIT);
-        SOUNDS.register("item.spear.use", () -> Spears.SPEAR_USE);
-        SOUNDS.register("item.spear_wood.attack", () -> Spears.SPEAR_WOOD_ATTACK);
-        SOUNDS.register("item.spear_wood.hit", () -> Spears.SPEAR_WOOD_HIT);
-        SOUNDS.register("item.spear_wood.use", () -> Spears.SPEAR_WOOD_USE);
-        SOUNDS.register("item.spear.lunge", () -> Spears.SPEAR_LUNGE);
+        SOUNDS.register("item.spear.attack", () -> Spears.SPEAR_ATTACK = SoundEvent.of(Identifier.withDefaultNamespace("item.spear.attack")));
+        SOUNDS.register("item.spear.hit", () -> Spears.SPEAR_HIT = SoundEvent.of(Identifier.withDefaultNamespace("item.spear.hit")));
+        SOUNDS.register("item.spear.use", () -> Spears.SPEAR_USE = SoundEvent.of(Identifier.withDefaultNamespace("item.spear.use")));
+        SOUNDS.register("item.spear_wood.attack", () -> Spears.SPEAR_WOOD_ATTACK = SoundEvent.of(Identifier.withDefaultNamespace("item.spear_wood.attack")));
+        SOUNDS.register("item.spear_wood.hit", () -> Spears.SPEAR_WOOD_HIT = SoundEvent.of(Identifier.withDefaultNamespace("item.spear_wood.hit")));
+        SOUNDS.register("item.spear_wood.use", () -> Spears.SPEAR_WOOD_USE = SoundEvent.of(Identifier.withDefaultNamespace("item.spear_wood.use")));
+        SOUNDS.register("item.spear.lunge", () -> Spears.SPEAR_LUNGE = SoundEvent.of(Identifier.withDefaultNamespace("item.spear.lunge")));
         ITEMS.register("wooden_spear", () -> Spears.WOODEN_SPEAR = Spears.registerSpearRaw(ToolMaterials.WOOD, 0.65F, 0.7F, 0.75F, 5.0F, 14.0F, 6.0F, 5.1F, 15.0F, 4.6F, Spears.SPEAR_WOOD_HIT, Spears.SPEAR_WOOD_ATTACK, Spears.SPEAR_WOOD_USE));
         ITEMS.register("stone_spear", () -> Spears.STONE_SPEAR = Spears.registerSpearRaw(ToolMaterials.STONE, 0.75F, 0.82F, 0.7F, 4.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F, Spears.SPEAR_HIT, Spears.SPEAR_ATTACK, Spears.SPEAR_USE));
         ITEMS.register("golden_spear", () ->  Spears.GOLDEN_SPEAR = Spears.registerSpearRaw(ToolMaterials.GOLD, 0.95F, 0.7F, 0.7F, 3.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F, Spears.SPEAR_HIT, Spears.SPEAR_ATTACK, Spears.SPEAR_USE));
@@ -55,7 +61,6 @@ public final class SpearsForge {
         ENCHANTMENTS.register("lunge", () -> Spears.LUNGE = new Lunge());
     }
     public SpearsForge(FMLJavaModLoadingContext context) {
-        // Run our common setup.
         Spears.hasBetterCombat = ModList.get().isLoaded("bettercombat");
         Spears.init();
         MinecraftForge.EVENT_BUS.register(this);
@@ -63,6 +68,8 @@ public final class SpearsForge {
         SOUNDS.register(context.getModEventBus());
         ITEMS.register(context.getModEventBus());
         ENCHANTMENTS.register(context.getModEventBus());
+        context.getContainer().addConfig(new ModConfig(ModConfig.Type.COMMON, SpearsConfig.SPEC, context.getContainer()));
+        context.getModEventBus().addListener(this::setupContent);
         context.getModEventBus().addListener(this::buildContents);
         if(ModList.get().isLoaded("copperagebackport")) ITEMS.register("copper_spear", () -> Spears.tryLoadCopperSpear(true, true));
         if(ModList.get().isLoaded("oreganized")) {
@@ -86,6 +93,18 @@ public final class SpearsForge {
             CAVERNS_AND_CHASMS_ITEMS.register("silver_spear", () -> Spears.CC_SILVER_SPEAR = Spears.tryLoadCCSilverSpear(true, true));
             CAVERNS_AND_CHASMS_ITEMS.register("necromium_spear", () -> Spears.NECROMIUM_SPEAR = Spears.tryLoadNecromiumSpear(true, true));
         }
+    }
+    private void setupContent(final FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            Spears.config = Spears.makeConfig();
+            Spears.config.put("lunge_hunger_cutoff", SpearsConfig.LUNGE_HUNGER_CUTOFF.get());
+            Spears.config.put("spear_charge_attacks", SpearsConfig.SPEAR_CHARGE_ATTACKS.get());
+            Spears.config.put("spear_stabbing_animation", SpearsConfig.SPEAR_STABBING_ANIMATION.get());
+            Spears.config.put("can_use_lunge_while_gliding", SpearsConfig.CAN_LUNGE_WHILE_GLIDING.get());
+            Spears.config.put("can_use_lunge_while_in_water", SpearsConfig.CAN_LUNGE_WHILE_SWIMMING.get());
+            Spears.config.put("tridents_use_spear_attack_animation", SpearsConfig.TRIDENTS_USE_SPEAR_ATTACK_ANIMATION.get());
+            Spears.SPEARED_MOBS = Criteria.register(new SpearedMobs());
+        });
     }
     private void buildContents(BuildCreativeModeTabContentsEvent itemGroup) {
         if(itemGroup.getTabKey() == ItemGroups.COMBAT) {
