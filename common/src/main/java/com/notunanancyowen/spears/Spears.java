@@ -1,5 +1,6 @@
 package com.notunanancyowen.spears;
 
+import com.notunanancyowen.spears.criteria.SpearedMobs;
 import com.notunanancyowen.spears.items.SpearItem;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.Item;
@@ -16,6 +17,8 @@ import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
+
 public final class Spears {
     public static final String MOD_ID = "spears";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -31,12 +34,13 @@ public final class Spears {
         return Registry.registerReference(Registries.SOUND_EVENT, identifier, SoundEvent.of(identifier));
     }
     public static final TagKey<Item> SPEARS = TagKey.of(RegistryKeys.ITEM, Identifier.of("minecraft", MOD_ID));
-    public static Item WOODEN_SPEAR;// = registerSpear("wooden_spear", ToolMaterials.WOOD, 0.65F, 0.7F, 0.75F, 5.0F, 14.0F, 6.0F, 5.1F, 15.0F, 4.6F, SPEAR_WOOD_HIT, SPEAR_WOOD_ATTACK, SPEAR_WOOD_USE);
-    public static Item STONE_SPEAR;// = registerSpear("stone_spear", ToolMaterials.STONE, 0.75F, 0.82F, 0.7F, 4.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F, SPEAR_HIT, SPEAR_ATTACK, SPEAR_USE);
-    public static Item GOLDEN_SPEAR;// = registerSpear("golden_spear", ToolMaterials.GOLD, 0.95F, 0.7F, 0.7F, 3.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F, SPEAR_HIT, SPEAR_ATTACK, SPEAR_USE);
-    public static Item IRON_SPEAR;// = registerSpear("iron_spear", ToolMaterials.IRON, 0.95F, 0.95F, 0.6F, 2.5F, 8.0F, 4.5F, 5.1F, 11.25F, 4.6F, SPEAR_HIT, SPEAR_ATTACK, SPEAR_USE);
-    public static Item DIAMOND_SPEAR;// = registerSpear("diamond_spear", ToolMaterials.DIAMOND, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F, SPEAR_HIT, SPEAR_ATTACK, SPEAR_USE);
-    public static Item NETHERITE_SPEAR;// = registerSpear("netherite_spear", ToolMaterials.NETHERITE, 1.15F, 1.2F, 0.4F, 2.5F, 7.0F, 3.5F, 5.1F, 8.75F, 4.6F, SPEAR_HIT, SPEAR_ATTACK, SPEAR_USE);
+    public static SpearedMobs SPEARED_MOBS;
+    public static Item WOODEN_SPEAR;
+    public static Item STONE_SPEAR;
+    public static Item GOLDEN_SPEAR;
+    public static Item IRON_SPEAR;
+    public static Item DIAMOND_SPEAR;
+    public static Item NETHERITE_SPEAR;
     public static Item COPPER_SPEAR = null;
     public static Item DRAGON_SPEAR = null;
     public static Item ELECTRUM_SPEAR = null;
@@ -310,6 +314,11 @@ public final class Spears {
     public static SpearItem registerSpearRaw(ToolMaterial material, float swingAnimationSeconds, float chargeDamageMultiplier, float chargeDelaySeconds, float maxDurationForDismountSeconds, float minSpeedForDismount, float maxDurationForChargeKnockbackInSeconds, float minSpeedForChargeKnockback, float maxDurationForChargeDamageInSeconds, float minRelativeSpeedForChargeDamage, SoundEvent hitSound, SoundEvent attackSound, SoundEvent useSound) {
         return new SpearItem(material, (int)(swingAnimationSeconds * 20), chargeDamageMultiplier, chargeDelaySeconds, maxDurationForDismountSeconds, minSpeedForDismount, maxDurationForChargeKnockbackInSeconds, minSpeedForChargeKnockback, maxDurationForChargeDamageInSeconds, minRelativeSpeedForChargeDamage, hitSound, attackSound, useSound, new Item.Settings());
     }
+    public static HashMap<String, Boolean> makeConfig() {
+        if(config == null) config = new HashMap<>();
+        return config;
+    }
+    public static HashMap<String, Boolean> config;
     public static Enchantment LUNGE;
     public static boolean hasBetterCombat;
     public static void init() {
