@@ -159,6 +159,7 @@ public final class Spears {
         return Registry.registerReference(Registries.SOUND_EVENT, identifier, SoundEvent.of(identifier));
     }
     public static final TagKey<Item> SPEARS = TagKey.of(RegistryKeys.ITEM, Identifier.ofVanilla(MOD_ID));
+    public static final TagKey<Item> CAN_LUNGE_WHILE_GLIDING = TagKey.of(RegistryKeys.ITEM, Identifier.of(MOD_ID, "can_lunge_while_gliding"));
     public static Item WOODEN_SPEAR;// = registerSpear("wooden_spear", ToolMaterials.WOOD, 0.65F, 0.7F, 0.75F, 5.0F, 14.0F, 6.0F, 5.1F, 15.0F, 4.6F);
     public static Item STONE_SPEAR;// = registerSpear("stone_spear", ToolMaterials.STONE, 0.75F, 0.82F, 0.7F, 4.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F);
     public static Item GOLDEN_SPEAR;// = registerSpear("golden_spear", ToolMaterials.GOLD, 0.95F, 0.7F, 0.7F, 3.5F, 10.0F, 5.5F, 5.1F, 13.75F, 4.6F);
@@ -166,6 +167,9 @@ public final class Spears {
     public static Item DIAMOND_SPEAR;// = registerSpear("diamond_spear", ToolMaterials.DIAMOND, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F);
     public static Item NETHERITE_SPEAR;// = registerSpear("netherite_spear", ToolMaterials.NETHERITE, 1.15F, 1.2F, 0.4F, 2.5F, 7.0F, 3.5F, 5.1F, 8.75F, 4.6F);
     public static Item COPPER_SPEAR = null;
+    public static Item ELECTRUM_SPEAR = null;
+    public static Item DRAGON_SPEAR = null;
+    public static Item ENDERITE_SPEAR = null;
     public static Item tryLoadCopperSpear(boolean shouldLoad, boolean neoForge) {
         if(shouldLoad && neoForge) return COPPER_SPEAR = Spears.registerSpearRaw(new ToolMaterial() {
             @Override public int getDurability() {
@@ -209,12 +213,161 @@ public final class Spears {
         }, 0.85F, 0.82F, 0.65F, 4.0F, 9.0F, 5.0F, 5.1F, 12.5F, 4.6F);
         return COPPER_SPEAR = null;
     }
+    public static Item tryLoadElectrumSpear(boolean shouldLoad, boolean neoForge) {
+        if(shouldLoad && neoForge) return ELECTRUM_SPEAR = Spears.registerSpearRaw(new ToolMaterial() {
+            @Override public int getDurability() {
+                return 1561;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 8F;
+            }
+            @Override public float getAttackDamage() {
+                return 3F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return BlockTags.INCORRECT_FOR_IRON_TOOL;
+            }
+            @Override public int getEnchantability() {
+                return 14;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of("oreganized", "electrum_ingot")));
+            }
+        }, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F);
+        if(shouldLoad) return ELECTRUM_SPEAR = Spears.registerSpear(Identifier.of("oreganized", "electrum_spear"), new ToolMaterial() {
+            @Override public int getDurability() {
+                return 1561;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 8F;
+            }
+            @Override public float getAttackDamage() {
+                return 3F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return BlockTags.INCORRECT_FOR_IRON_TOOL;
+            }
+            @Override public int getEnchantability() {
+                return 14;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of("oreganized", "electrum_ingot")));
+            }
+        }, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F);
+        return ELECTRUM_SPEAR = null;
+    }
+    public static Item tryLoadDragonSpear(boolean shouldLoad, boolean neoForge, String id) {
+        if(shouldLoad && neoForge) return DRAGON_SPEAR = Spears.registerSpearRaw(new ToolMaterial() {
+            @Override public int getDurability() {
+                return 2785;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 11F;
+            }
+            @Override public float getAttackDamage() {
+                return 5F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return BlockTags.INCORRECT_FOR_NETHERITE_TOOL;
+            }
+            @Override public int getEnchantability() {
+                return 20;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of(id, "dragon_scale")));
+            }
+        }, 1.2F, 1.25F, 0.3F, 2.0F, 6.5F, 3.0F, 5.1F, 8.75F, 4.6F);
+        if(shouldLoad) return DRAGON_SPEAR = Spears.registerSpear(Identifier.of(id, "dragon_spear"), new ToolMaterial() {
+            @Override public int getDurability() {
+                return 2785;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 11F;
+            }
+            @Override public float getAttackDamage() {
+                return 5F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return BlockTags.INCORRECT_FOR_NETHERITE_TOOL;
+            }
+            @Override public int getEnchantability() {
+                return 20;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of(id, "dragon_scale")));
+            }
+        }, 1.2F, 1.25F, 0.3F, 2.0F, 6.5F, 3.0F, 5.1F, 8.75F, 4.6F);
+        return DRAGON_SPEAR = null;
+    }
+    public static Item tryLoadEnderiteSpear(boolean shouldLoad, boolean neoForge) {
+        if(shouldLoad && neoForge) return ENDERITE_SPEAR = Spears.registerSpearRaw(new ToolMaterial() {
+            @Override public int getDurability() {
+                return 4096;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 15F;
+            }
+            @Override public float getAttackDamage() {
+                return 5F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return TagKey.of(RegistryKeys.BLOCK, Identifier.of("enderitemod", "incorrect_for_enderite_tool"));
+            }
+            @Override public int getEnchantability() {
+                return 17;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of("enderitemod", "enderite_ingot")));
+            }
+        }, 1.2F, 1.25F, 0.3F, 2.0F, 6.5F, 3.0F, 5.1F, 8.75F, 4.6F);
+        if(shouldLoad) return ENDERITE_SPEAR = Spears.registerSpear(Identifier.of("enderitemod", "enderite_spear"), new ToolMaterial() {
+            @Override public int getDurability() {
+                return 4096;
+            }
+            @Override public float getMiningSpeedMultiplier() {
+                return 15F;
+            }
+            @Override public float getAttackDamage() {
+                return 5F;
+            }
+            @Override public TagKey<Block> getInverseTag() {
+                return TagKey.of(RegistryKeys.BLOCK, Identifier.of("enderitemod", "incorrect_for_enderite_tool"));
+            }
+            @Override public int getEnchantability() {
+                return 17;
+            }
+            @Override public Ingredient getRepairIngredient() {
+                return Ingredient.ofItems(Registries.ITEM.get(Identifier.of("enderitemod", "enderite_ingot")));
+            }
+        }, 1.2F, 1.25F, 0.3F, 2.0F, 6.5F, 3.0F, 5.1F, 8.75F, 4.6F);
+        return ENDERITE_SPEAR = null;
+    }
     public static Item registerSpear(String id, ToolMaterial material, float swingAnimationSeconds, float chargeDamageMultiplier, float chargeDelaySeconds, float maxDurationForDismountSeconds, float minSpeedForDismount, float maxDurationForChargeKnockbackInSeconds, float minSpeedForChargeKnockback, float maxDurationForChargeDamageInSeconds, float minRelativeSpeedForChargeDamage) {
+        return Registry.register(Registries.ITEM, id, registerSpearRaw(material, swingAnimationSeconds, chargeDamageMultiplier, chargeDelaySeconds, maxDurationForDismountSeconds, minSpeedForDismount, maxDurationForChargeKnockbackInSeconds, minSpeedForChargeKnockback, maxDurationForChargeDamageInSeconds, minRelativeSpeedForChargeDamage));
+    }
+    public static Item registerSpear(Identifier id, ToolMaterial material, float swingAnimationSeconds, float chargeDamageMultiplier, float chargeDelaySeconds, float maxDurationForDismountSeconds, float minSpeedForDismount, float maxDurationForChargeKnockbackInSeconds, float minSpeedForChargeKnockback, float maxDurationForChargeDamageInSeconds, float minRelativeSpeedForChargeDamage) {
         return Registry.register(Registries.ITEM, id, registerSpearRaw(material, swingAnimationSeconds, chargeDamageMultiplier, chargeDelaySeconds, maxDurationForDismountSeconds, minSpeedForDismount, maxDurationForChargeKnockbackInSeconds, minSpeedForChargeKnockback, maxDurationForChargeDamageInSeconds, minRelativeSpeedForChargeDamage));
     }
     public static Item registerSpearRaw(ToolMaterial material, float swingAnimationSeconds, float chargeDamageMultiplier, float chargeDelaySeconds, float maxDurationForDismountSeconds, float minSpeedForDismount, float maxDurationForChargeKnockbackInSeconds, float minSpeedForChargeKnockback, float maxDurationForChargeDamageInSeconds, float minRelativeSpeedForChargeDamage) {
         boolean wood = material == ToolMaterials.WOOD;
-        var components = new Item.Settings().component(USE_EFFECTS, new UseEffects(1F, true, false)).attributeModifiers(AttributeModifiersComponent.builder().add(EntityAttributes.GENERIC_ATTACK_DAMAGE, new EntityAttributeModifier(Item.BASE_ATTACK_DAMAGE_MODIFIER_ID, material.getAttackDamage(), EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND).add(EntityAttributes.GENERIC_ATTACK_SPEED, new EntityAttributeModifier(Item.BASE_ATTACK_SPEED_MODIFIER_ID, (double)(1.0F / swingAnimationSeconds) - (double)4.0F, EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND).build()).component(MINIMUM_ATTACK_CHARGE, 1F).component(ATTACK_RANGE, new AttackRange(2.0F, 4.5F));
+        var attributes = AttributeModifiersComponent.builder().add(EntityAttributes.GENERIC_ATTACK_DAMAGE, new EntityAttributeModifier(Item.BASE_ATTACK_DAMAGE_MODIFIER_ID, material.getAttackDamage(), EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND).add(EntityAttributes.GENERIC_ATTACK_SPEED, new EntityAttributeModifier(Item.BASE_ATTACK_SPEED_MODIFIER_ID, (double)(1.0F / swingAnimationSeconds) - (double)4.0F, EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND);
+        if(material.getDurability() == 1561) try {
+            if(Registries.ITEM.get(Identifier.of("oreganized", "electrum_ingot")) instanceof Item item && material.getRepairIngredient().test(item.getDefaultStack())) attributes.add(Registries.ATTRIBUTE.getEntry(Registries.ATTRIBUTE.get(Identifier.of("oreganized", "kinetic_damage"))), new EntityAttributeModifier(Identifier.of("oreganized", "kinetic_damage"), 2.0, EntityAttributeModifier.Operation.ADD_VALUE), AttributeModifierSlot.MAINHAND);
+        }
+        catch(Throwable ignore) {
+        }
+        var components = new Item.Settings().component(USE_EFFECTS, new UseEffects(1F, true, false)).attributeModifiers(attributes.build()).component(MINIMUM_ATTACK_CHARGE, 1F).component(ATTACK_RANGE, new AttackRange(2.0F, 4.5F));
+        if(material.getDurability() == 2785) try {
+            if(Registries.ITEM.get(Identifier.of("dragonloot", "dragon_scale")) instanceof Item item && material.getRepairIngredient().test(item.getDefaultStack())) components.fireproof();
+            if(Registries.ITEM.get(Identifier.of("ender_dragon_loot", "dragon_scale")) instanceof Item item && material.getRepairIngredient().test(item.getDefaultStack())) components.fireproof();
+        }
+        catch(Throwable ignore) {
+        }
+        else if(material.getDurability() == 4096) try {
+            if(Registries.ITEM.get(Identifier.of("enderitemod", "enderite_ingot")) instanceof Item item && material.getRepairIngredient().test(item.getDefaultStack())) components.fireproof();
+        }
+        catch(Throwable ignore) {
+        }
         var config = makeConfig();
         boolean chargeAttacksEnabled = config.getOrDefault("spear_charge_attacks", true);
         if(config.getOrDefault("spear_stabbing_animation", true)) components.component(SWING_ANIMATION, new SwingAnimation((int)(swingAnimationSeconds * 20), "stab")).component(PIERCING_WEAPON, new PiercingWeapon(0.25F, true, false, Optional.of(Registries.SOUND_EVENT.getEntry(wood ? SPEAR_WOOD_ATTACK : SPEAR_ATTACK)), Optional.of(Registries.SOUND_EVENT.getEntry(wood ? SPEAR_WOOD_HIT : SPEAR_HIT))));
@@ -227,7 +380,7 @@ public final class Spears {
                 super.inventoryTick(stack, world, entity, slot, selected);
             }
             @Override public boolean canMine(BlockState state, World world, BlockPos pos, PlayerEntity miner) {
-                return !miner.isCreative();
+                return false;
             }
             @Override public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
                 return true;
@@ -250,7 +403,7 @@ public final class Spears {
                 super.inventoryTick(stack, world, entity, slot, selected);
             }
             @Override public boolean canMine(BlockState state, World world, BlockPos pos, PlayerEntity miner) {
-                return !miner.isCreative();
+                return false;
             }
             @Override public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
                 return true;
@@ -264,7 +417,7 @@ public final class Spears {
     public static <T> ComponentType<T> registerEffect(String id, UnaryOperator<ComponentType.Builder<T>> builderOperator) {
         return Registry.register(Registries.ENCHANTMENT_EFFECT_COMPONENT_TYPE, id, (builderOperator.apply(ComponentType.builder())).build());
     }
-    public static SpearedMobs SPEARED_MOBS;// = registerCriterion("spear_mobs", new SpearedMobs());
+    public static SpearedMobs SPEARED_MOBS;
     public static <T extends Criterion<?>> T registerCriterion(String id, T criterion) {
         return Registry.register(Registries.CRITERION, id, criterion);
     }
@@ -274,6 +427,7 @@ public final class Spears {
     }
     public static HashMap<String, Boolean> config;
     public static boolean hasBetterCombat = false;
+    public static boolean hasModifite = false;
     public static void init() {
         // Write common init code here.
         LOGGER.info("Backported spears!");
