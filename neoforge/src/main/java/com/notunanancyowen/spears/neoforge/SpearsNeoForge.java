@@ -1,5 +1,6 @@
 package com.notunanancyowen.spears.neoforge;
 
+import com.notunanancyowen.spears.PseudoMixinTargets;
 import com.notunanancyowen.spears.SpearsClient;
 import com.notunanancyowen.spears.components.*;
 import com.notunanancyowen.spears.criteria.SpearedMobs;
@@ -9,12 +10,11 @@ import net.minecraft.component.ComponentType;
 import net.minecraft.enchantment.effect.EnchantmentEffectEntry;
 import net.minecraft.enchantment.effect.EnchantmentEntityEffect;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.*;
 import net.minecraft.item.ItemGroup.StackVisibility;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.Items;
-import net.minecraft.item.ToolMaterials;
 import net.minecraft.loot.context.LootContextTypes;
 import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
@@ -31,52 +31,37 @@ import net.neoforged.fml.common.Mod;
 import com.notunanancyowen.spears.Spears;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 @Mod(Spears.MOD_ID)
 public final class SpearsNeoForge {
-    private static final DeferredRegister.DataComponents DATA_COMPONENTS = DeferredRegister.createDataComponents(RegistryKeys.DATA_COMPONENT_TYPE, "minecraft");
-    private static final DeferredRegister.DataComponents ENCHANTMENT_COMPONENTS = DeferredRegister.createDataComponents(RegistryKeys.ENCHANTMENT_EFFECT_COMPONENT_TYPE, "minecraft");
     public SpearsNeoForge(IEventBus modEventBus, ModContainer modContainer) {
-        // Run our common setup.
         Spears.hasBetterCombat = ModList.get().isLoaded("bettercombat");
+        Spears.hasModifite = ModList.get().isLoaded("modefite");
         Spears.init();
-        NeoForge.EVENT_BUS.register(this);
-        DATA_COMPONENTS.register(modEventBus);
-        ENCHANTMENT_COMPONENTS.register(modEventBus);
+        PseudoMixinTargets.onNeoForgeLoad();
         modEventBus.addListener(this::registerStuff);
         modEventBus.addListener(this::modifyComponents);
         modEventBus.addListener(this::buildContents);
         modEventBus.addListener(this::registerPayloads);
         modContainer.registerConfig(ModConfig.Type.COMMON, SpearsConfig.SPEC);
     }
-    private static final Supplier<ComponentType<UseEffects>> USE_EFFECTS = DATA_COMPONENTS.registerComponentType("use_effects", builder -> builder.codec(UseEffects.CODEC).packetCodec(UseEffects.PACKET_CODEC));
-    private static final Supplier<ComponentType<AttackRange>> ATTACK_RANGE = DATA_COMPONENTS.registerComponentType("attack_range", builder -> builder.codec(AttackRange.CODEC).packetCodec(AttackRange.PACKET_CODEC));
-    private static final Supplier<ComponentType<KineticWeapon>> KINETIC_WEAPON = DATA_COMPONENTS.registerComponentType("kinetic_weapon", builder -> builder.codec(KineticWeapon.CODEC).packetCodec(KineticWeapon.PACKET_CODEC));
-    private static final Supplier<ComponentType<SwingAnimation>> SWING_ANIMATION = DATA_COMPONENTS.registerComponentType("swing_animation", builder -> builder.codec(SwingAnimation.CODEC).packetCodec(SwingAnimation.PACKET_CODEC));
-    private static final Supplier<ComponentType<PiercingWeapon>> PIERCING_WEAPON = DATA_COMPONENTS.registerComponentType("piercing_weapon", builder -> builder.codec(PiercingWeapon.CODEC).packetCodec(PiercingWeapon.PACKET_CODEC));
-    private static final Supplier<ComponentType<Float>> MINIMUM_ATTACK_CHARGE = DATA_COMPONENTS.registerComponentType("minimum_attack_charge", builder -> builder.codec(Spears.rangedInclusiveFloat(0.0F, 1.0F)).packetCodec(PacketCodecs.FLOAT));
-    private static final Supplier<ComponentType<List<EnchantmentEffectEntry<EnchantmentEntityEffect>>>> POST_PIERCING_ATTACK = ENCHANTMENT_COMPONENTS.registerComponentType("post_piercing_attack", builder -> builder.codec(EnchantmentEffectEntry.createCodec(EnchantmentEntityEffect.CODEC, LootContextTypes.ENCHANTED_DAMAGE).listOf()));
     private void registerStuff(final RegisterEvent event) {
         event.register(RegistryKeys.DATA_COMPONENT_TYPE, registry -> {
-            Spears.USE_EFFECTS = USE_EFFECTS.get();
-            Spears.ATTACK_RANGE = ATTACK_RANGE.get();
-            Spears.KINETIC_WEAPON = KINETIC_WEAPON.get();
-            Spears.SWING_ANIMATION = SWING_ANIMATION.get();
-            Spears.PIERCING_WEAPON = PIERCING_WEAPON.get();
-            Spears.MINIMUM_ATTACK_CHARGE = MINIMUM_ATTACK_CHARGE.get();
+            registry.register(Identifier.ofVanilla("use_effects"), Spears.USE_EFFECTS = new ComponentType.Builder<UseEffects>().codec(UseEffects.CODEC).packetCodec(UseEffects.PACKET_CODEC).build());
+            registry.register(Identifier.ofVanilla("attack_range"), Spears.ATTACK_RANGE = new ComponentType.Builder<AttackRange>().codec(AttackRange.CODEC).packetCodec(AttackRange.PACKET_CODEC).build());
+            registry.register(Identifier.ofVanilla("kinetic_weapon"), Spears.KINETIC_WEAPON = new ComponentType.Builder<KineticWeapon>().codec(KineticWeapon.CODEC).packetCodec(KineticWeapon.PACKET_CODEC).build());
+            registry.register(Identifier.ofVanilla("swing_animation"), Spears.SWING_ANIMATION = new ComponentType.Builder<SwingAnimation>().codec(SwingAnimation.CODEC).packetCodec(SwingAnimation.PACKET_CODEC).build());
+            registry.register(Identifier.ofVanilla("piercing_weapon"), Spears.PIERCING_WEAPON = new ComponentType.Builder<PiercingWeapon>().codec(PiercingWeapon.CODEC).packetCodec(PiercingWeapon.PACKET_CODEC).build());
+            registry.register(Identifier.ofVanilla("minimum_attack_charge"), Spears.MINIMUM_ATTACK_CHARGE = new ComponentType.Builder<Float>().codec(Spears.rangedInclusiveFloat(0.0F, 1.0F)).packetCodec(PacketCodecs.FLOAT).build());
         });
         event.register(RegistryKeys.SOUND_EVENT, registry -> {
             registry.register(Identifier.ofVanilla("item.spear.attack"), Spears.SPEAR_ATTACK = SoundEvent.of(Identifier.ofVanilla("item.spear.attack")));
@@ -95,12 +80,19 @@ public final class SpearsNeoForge {
             registry.register(Identifier.ofVanilla("diamond_spear"), Spears.DIAMOND_SPEAR = Spears.registerSpearRaw(ToolMaterials.DIAMOND, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F));
             registry.register(Identifier.ofVanilla("netherite_spear"), Spears.NETHERITE_SPEAR = Spears.registerSpearRaw(ToolMaterials.NETHERITE, 1.15F, 1.2F, 0.4F, 2.5F, 7.0F, 3.5F, 5.1F, 8.75F, 4.6F));
             if(ModList.get().isLoaded("copperagebackport") && Spears.COPPER_SPEAR == null) registry.register(Identifier.ofVanilla("copper_spear"), Spears.tryLoadCopperSpear(true, true));
+            if(ModList.get().isLoaded("oreganized") && Spears.ELECTRUM_SPEAR == null) registry.register(Identifier.of("oreganized", "electrum_spear"), Spears.tryLoadElectrumSpear(true, true));
+            if(ModList.get().isLoaded("dragonloot") && Spears.DRAGON_SPEAR == null) registry.register(Identifier.of("dragonloot", "dragon_spear"), Spears.tryLoadDragonSpear(true, true, "dragonloot"));
+            else if(ModList.get().isLoaded("ender_dragon_loot") && Spears.DRAGON_SPEAR == null) registry.register(Identifier.of("ender_dragon_loot", "dragon_spear"), Spears.tryLoadDragonSpear(true, true, "ender_dragon_loot"));
+            if(ModList.get().isLoaded("enderitemod") && Spears.ENDERITE_SPEAR == null) try {
+                registry.register(Identifier.of("enderitemod", "enderite_spear"), Spears.tryLoadEnderiteSpear(true, true));
+            }
+            catch (Throwable ignore) {}
         });
-        event.register(RegistryKeys.ENCHANTMENT_EFFECT_COMPONENT_TYPE, registry -> Spears.POST_PIERCING_ATTACK = POST_PIERCING_ATTACK.get());
+        event.register(RegistryKeys.ENCHANTMENT_EFFECT_COMPONENT_TYPE, registry -> registry.register(Identifier.ofVanilla("post_piercing_attack"), Spears.POST_PIERCING_ATTACK = new ComponentType.Builder<List<EnchantmentEffectEntry<EnchantmentEntityEffect>>>().codec(EnchantmentEffectEntry.createCodec(EnchantmentEntityEffect.CODEC, LootContextTypes.ENCHANTED_DAMAGE).listOf()).build()));
         event.register(RegistryKeys.CRITERION, registry -> registry.register(Identifier.ofVanilla("spear_mobs"), Spears.SPEARED_MOBS = new SpearedMobs()));
     }
     private void modifyComponents(ModifyDefaultComponentsEvent event) {
-        if(Spears.makeConfig().getOrDefault("tridents_use_spear_attack_animation", false)) event.modify(Items.TRIDENT, builder -> builder.add(PIERCING_WEAPON.get(), new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty())).add(SWING_ANIMATION.get(), new SwingAnimation(20, "stab")).add(MINIMUM_ATTACK_CHARGE.get(), 0.9F).add(ATTACK_RANGE.get(), new AttackRange(0F, 4F)));
+        if(Spears.makeConfig().getOrDefault("tridents_use_spear_attack_animation", false)) event.modifyMatching(item -> item instanceof TridentItem, builder -> builder.add(Spears.PIERCING_WEAPON, new PiercingWeapon(0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty())).add(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab")).add(Spears.MINIMUM_ATTACK_CHARGE, 0.9F).add(Spears.ATTACK_RANGE, new AttackRange(0F, 4F)));
     }
     private void buildContents(final BuildCreativeModeTabContentsEvent itemGroup) {
         if(itemGroup.getTabKey() == ItemGroups.COMBAT) {
@@ -112,9 +104,18 @@ public final class SpearsNeoForge {
             }
             else itemGroup.insertAfter(Spears.STONE_SPEAR.getDefaultStack(), Spears.IRON_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
             itemGroup.insertAfter(Spears.IRON_SPEAR.getDefaultStack(), Spears.GOLDEN_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
-            itemGroup.insertAfter(Spears.GOLDEN_SPEAR.getDefaultStack(), Spears.DIAMOND_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
+            if(Spears.ELECTRUM_SPEAR != null) {
+                itemGroup.insertAfter(Spears.GOLDEN_SPEAR.getDefaultStack(), Spears.ELECTRUM_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
+                itemGroup.insertAfter(Spears.ELECTRUM_SPEAR.getDefaultStack(), Spears.DIAMOND_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
+            }
+            else itemGroup.insertAfter(Spears.GOLDEN_SPEAR.getDefaultStack(), Spears.DIAMOND_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
             itemGroup.insertAfter(Spears.DIAMOND_SPEAR.getDefaultStack(), Spears.NETHERITE_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
         }
+        if(ModList.get().isLoaded("dragonloot") && Spears.DRAGON_SPEAR != null && Registries.ITEM.get(Identifier.of("dragonloot", "dragon_sword")) instanceof Item i) try {
+            itemGroup.insertAfter(i.getDefaultStack(), Spears.DRAGON_SPEAR.getDefaultStack(), StackVisibility.PARENT_AND_SEARCH_TABS);
+        }
+        catch (Throwable ignore) {}
+        if(Spears.ENDERITE_SPEAR != null && itemGroup.getTabKey().getRegistry().equals(Identifier.of("enderitemod", "enderite_group"))) itemGroup.add(Spears.ENDERITE_SPEAR);
     }
     private void registerPayloads(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("1");
@@ -135,17 +136,10 @@ public final class SpearsNeoForge {
                     if(packet.toggle() && context.player() instanceof ServerPlayerEntity s) packet.trigger(s);
                 });
     }
-    @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {
-    }
-    // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
     @EventBusSubscriber(modid = Spears.MOD_ID, value = Dist.CLIENT)
     public static class ClientModEvents {
         @SubscribeEvent public static void onClientSetup(FMLClientSetupEvent event) {
-            SpearsClient.sendPacketUniversal = (payload) -> {
-                PacketDistributor.sendToServer(payload);
-                return true;
-            };
+            event.enqueueWork(() -> SpearsClient.sendPacketUniversal = PacketDistributor::sendToServer);
         }
     }
 }
