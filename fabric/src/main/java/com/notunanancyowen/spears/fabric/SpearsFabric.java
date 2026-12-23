@@ -1,5 +1,6 @@
 package com.notunanancyowen.spears.fabric;
 
+import com.notunanancyowen.spears.PseudoMixinTargets;
 import com.notunanancyowen.spears.components.*;
 import com.notunanancyowen.spears.criteria.SpearedMobs;
 import com.notunanancyowen.spears.packets.PlayerStabC2SPacket;
@@ -7,7 +8,7 @@ import com.notunanancyowen.spears.packets.TriggerStabEffectsC2SPacket;
 import net.fabricmc.api.ModInitializer;
 
 import com.notunanancyowen.spears.Spears;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -15,18 +16,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.enchantment.effect.EnchantmentEffectEntry;
 import net.minecraft.enchantment.effect.EnchantmentEntityEffect;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.InventoryOwner;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.ToolMaterials;
+import net.minecraft.item.*;
 import net.minecraft.loot.context.LootContextTypes;
 import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 
 import java.io.*;
 import java.util.HashMap;
@@ -36,26 +33,46 @@ public final class SpearsFabric implements ModInitializer {
     private static HashMap<String, Boolean> makeConfig() {
         HashMap<String, Boolean> toggles = Spears.makeConfig();
         try {
+            String defaultConfig = "#Stops lunge from working if the player is below 3 hunger points\nlunge_hunger_cutoff = true\n#Whether spears have a charge attack\nspear_charge_attacks = true\n#Whether spears have a stabbing animation\nspear_stabbing_animation = true\n#Allows lunging while using an Elytra\ncan_use_lunge_while_gliding = false\n#Allows lunging while underwater\ncan_use_lunge_while_in_water = false\n#Whether tridents attack like spears\ntridents_use_spear_attack_animation = false\n#Enables attribute swapping on spears for lunge swapping\nattribute_swap_bypasses_minimum_attack_charge = true";
             File config = FabricLoader.getInstance().getConfigDir().resolve(Spears.MOD_ID + "-common.toml").toFile();
             if(config.createNewFile()) try(FileWriter configWriter = new FileWriter(config)) {
-                configWriter.write("#Whether spears have a charge attack\nspear_charge_attacks = true\n#Whether spears have a stabbing animation\nspear_stabbing_animation = true\n#Whether tridents attack like spears\ntridents_use_spear_attack_animation = false");
+                configWriter.write(defaultConfig);
             }
             try(FileReader configReader = new FileReader(config)) {
                 BufferedReader reader = new BufferedReader(configReader);
                 StringBuilder bob = new StringBuilder();
                 String configText;
                 while((configText = reader.readLine()) != null) {
+                    if(configText.isBlank()) continue;
                     bob.append(configText);
                     bob.append(System.lineSeparator());
                 }
                 bob.deleteCharAt(bob.length() - 1);
                 reader.close();
                 bob.toString().lines().forEach(configContent -> {
-                    if(!configContent.startsWith("#")) {
+                    if(!configContent.startsWith("#") && !configContent.isBlank()) {
                         String[] configValues = configContent.replace(" ", "").split("=", 2);
                         toggles.putIfAbsent(configValues[0], configValues[1].contains("true"));
                     }
                 });
+                if(defaultConfig.lines().count() != bob.toString().lines().count() && config.delete() && config.createNewFile()) try(FileWriter configWriter = new FileWriter(config)) {
+                    StringBuilder newConfig = new StringBuilder();
+                    defaultConfig.lines().forEach(configContent -> {
+                        String[] configValues = configContent.replace(" ", "").split("=", 2);
+                        if(!toggles.getOrDefault(configValues[0], true)) newConfig.append(configContent.replace("true", "false"));
+                        else newConfig.append(configContent);
+                        newConfig.append(System.lineSeparator());
+                    });
+                    if(newConfig.length() > 1) newConfig.deleteCharAt(newConfig.length() - 1);
+                    configWriter.write(newConfig.toString());
+                    Spears.LOGGER.info("Updated config");
+                }
+                catch (Throwable ignore) {
+                    Spears.LOGGER.info("Failed to update config");
+                }
+            }
+            catch (Throwable ignore) {
+                Spears.LOGGER.info("Failed to read config");
             }
         }
         catch (IOException | SecurityException e) {
@@ -66,6 +83,7 @@ public final class SpearsFabric implements ModInitializer {
     @Override public void onInitialize() {
         Spears.config = makeConfig();
         Spears.hasBetterCombat = FabricLoader.getInstance().isModLoaded("bettercombat");
+        Spears.hasModifite = FabricLoader.getInstance().isModLoaded("modefite");
         PayloadTypeRegistry.playC2S().register(PlayerStabC2SPacket.ID, PlayerStabC2SPacket.PACKET_CODEC);
         PayloadTypeRegistry.playC2S().register(TriggerStabEffectsC2SPacket.ID, TriggerStabEffectsC2SPacket.PACKET_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PlayerStabC2SPacket.ID, (packet, context) -> {
@@ -99,6 +117,9 @@ public final class SpearsFabric implements ModInitializer {
         Spears.DIAMOND_SPEAR = Spears.registerSpear("diamond_spear", ToolMaterials.DIAMOND, 1.05F, 1.075F, 0.5F, 3.0F, 7.5F, 4.0F, 5.1F, 10.0F, 4.6F);
         Spears.NETHERITE_SPEAR = Spears.registerSpear("netherite_spear", ToolMaterials.NETHERITE, 1.15F, 1.2F, 0.4F, 2.5F, 7.0F, 3.5F, 5.1F, 8.75F, 4.6F);
         Spears.COPPER_SPEAR = Spears.tryLoadCopperSpear(FabricLoader.getInstance().isModLoaded("copperagebackport"), false);
+        Spears.ELECTRUM_SPEAR = Spears.tryLoadElectrumSpear(FabricLoader.getInstance().isModLoaded("oreganized"), false);
+        Spears.DRAGON_SPEAR = Spears.tryLoadDragonSpear(FabricLoader.getInstance().isModLoaded("dragonloot"), false, "dragonloot");
+        Spears.ENDERITE_SPEAR = Spears.tryLoadEnderiteSpear(FabricLoader.getInstance().isModLoaded("enderitemod"), false);
         Spears.POST_PIERCING_ATTACK = Spears.registerEffect("post_piercing_attack", builder -> builder.codec(EnchantmentEffectEntry.createCodec(EnchantmentEntityEffect.CODEC, LootContextTypes.ENCHANTED_DAMAGE).listOf()));
         Spears.SPEARED_MOBS = Spears.registerCriterion("spear_mobs", new SpearedMobs());
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(itemGroup -> {
@@ -110,40 +131,16 @@ public final class SpearsFabric implements ModInitializer {
             }
             else itemGroup.addAfter(Spears.STONE_SPEAR, Spears.IRON_SPEAR);
             itemGroup.addAfter(Spears.IRON_SPEAR, Spears.GOLDEN_SPEAR);
-            itemGroup.addAfter(Spears.GOLDEN_SPEAR, Spears.DIAMOND_SPEAR);
+            if(Spears.ELECTRUM_SPEAR != null) {
+                itemGroup.addAfter(Spears.GOLDEN_SPEAR, Spears.ELECTRUM_SPEAR);
+                itemGroup.addAfter(Spears.ELECTRUM_SPEAR, Spears.DIAMOND_SPEAR);
+            }
+            else itemGroup.addAfter(Spears.GOLDEN_SPEAR, Spears.DIAMOND_SPEAR);
             itemGroup.addAfter(Spears.DIAMOND_SPEAR, Spears.NETHERITE_SPEAR);
         });
-        if(Spears.makeConfig().getOrDefault("tridents_use_spear_attack_animation", false)) ServerEntityEvents.ENTITY_LOAD.register(((entity, serverWorld) -> {
-            if(entity instanceof InventoryOwner i) for(ItemStack items : i.getInventory().getHeldStacks()) if(items.isOf(Items.TRIDENT)) {
-                if(!items.contains(Spears.PIERCING_WEAPON)) items.set(Spears.PIERCING_WEAPON, new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty()));
-                if(!items.contains(Spears.SWING_ANIMATION)) items.set(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab"));
-                if(!items.contains(Spears.MINIMUM_ATTACK_CHARGE)) items.set(Spears.MINIMUM_ATTACK_CHARGE, 0.9F);
-                if(!items.contains(Spears.ATTACK_RANGE)) items.set(Spears.ATTACK_RANGE, new AttackRange(0F, 4F));
-            }
-            if(entity instanceof LivingEntity l) {
-                if(!l.getMainHandStack().contains(Spears.PIERCING_WEAPON)) l.getMainHandStack().set(Spears.PIERCING_WEAPON, new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty()));
-                if(!l.getMainHandStack().contains(Spears.SWING_ANIMATION)) l.getMainHandStack().set(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab"));
-                if(!l.getMainHandStack().contains(Spears.MINIMUM_ATTACK_CHARGE)) l.getMainHandStack().set(Spears.MINIMUM_ATTACK_CHARGE, 0.9F);
-                if(!l.getMainHandStack().contains(Spears.ATTACK_RANGE)) l.getMainHandStack().set(Spears.ATTACK_RANGE, new AttackRange(0F, 4F));
-                if(!l.getOffHandStack().contains(Spears.PIERCING_WEAPON)) l.getOffHandStack().set(Spears.PIERCING_WEAPON, new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty()));
-                if(!l.getOffHandStack().contains(Spears.SWING_ANIMATION)) l.getOffHandStack().set(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab"));
-                if(!l.getOffHandStack().contains(Spears.MINIMUM_ATTACK_CHARGE)) l.getOffHandStack().set(Spears.MINIMUM_ATTACK_CHARGE, 0.9F);
-                if(!l.getOffHandStack().contains(Spears.SWING_ANIMATION)) l.getOffHandStack().set(Spears.ATTACK_RANGE, new AttackRange(0F, 4F));
-            }
-            if(entity instanceof ItemEntity item) {
-                if(!item.getStack().contains(Spears.PIERCING_WEAPON)) item.getStack().set(Spears.PIERCING_WEAPON, new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty()));
-                if(!item.getStack().contains(Spears.SWING_ANIMATION)) item.getStack().set(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab"));
-                if(!item.getStack().contains(Spears.MINIMUM_ATTACK_CHARGE)) item.getStack().set(Spears.MINIMUM_ATTACK_CHARGE, 0.9F);
-                if(!item.getStack().contains(Spears.ATTACK_RANGE)) item.getStack().set(Spears.ATTACK_RANGE, new AttackRange(0F, 4F));
-            }
-            if(entity instanceof ItemFrameEntity frame) {
-                ItemStack item = frame.getHeldItemStack();
-                if(!item.contains(Spears.PIERCING_WEAPON)) item.set(Spears.PIERCING_WEAPON, new PiercingWeapon( 0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty()));
-                if(!item.contains(Spears.SWING_ANIMATION)) item.set(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab"));
-                if(!item.contains(Spears.MINIMUM_ATTACK_CHARGE)) item.set(Spears.MINIMUM_ATTACK_CHARGE, 0.9F);
-                if(!item.contains(Spears.ATTACK_RANGE)) item.set(Spears.ATTACK_RANGE, new AttackRange(0F, 4F));
-                frame.setHeldItemStack(item);
-            }
-        }));
+        if(Spears.DRAGON_SPEAR != null) ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of("dragonloot", "dragonloot"))).register(itemGroup -> itemGroup.add(Spears.DRAGON_SPEAR));
+        if(Spears.ENDERITE_SPEAR != null) ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of("enderitemod", "enderite_group"))).register(itemGroup -> itemGroup.add(Spears.ENDERITE_SPEAR));
+        if(Spears.makeConfig().getOrDefault("tridents_use_spear_attack_animation", false)) DefaultItemComponentEvents.MODIFY.register(m -> m.modify(item -> item instanceof TridentItem, (builder, item) -> builder.add(Spears.PIERCING_WEAPON, new PiercingWeapon(0.2F, true, false, Optional.of(SoundEvents.ITEM_TRIDENT_THROW), Optional.empty())).add(Spears.SWING_ANIMATION, new SwingAnimation(20, "stab")).add(Spears.MINIMUM_ATTACK_CHARGE, 0.9F).add(Spears.ATTACK_RANGE, new AttackRange(0F, 4F))));
+        PseudoMixinTargets.onFabricLoad();
     }
 }
