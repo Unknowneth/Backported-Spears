@@ -5,11 +5,11 @@ import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.math.MathHelper;
 
 import java.lang.reflect.Method;
-import java.util.function.Function;
+import java.util.function.Consumer;
 
 public class SpearsClient {
     public static int lastUpswingTicksForBetterCombat = 0;
-    public static Function<CustomPayload, Boolean> sendPacketUniversal;
+    public static Consumer<CustomPayload> sendPacketUniversal;
     public static Method getUpswingTicks = null;
     public record holdUpAnimation(
             float raiseProgress,
