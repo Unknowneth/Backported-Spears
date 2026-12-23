@@ -6,10 +6,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 public final class SpearsFabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
-        SpearsClient.sendPacketUniversal = (payload) -> {
-            ClientPlayNetworking.send(payload);
-            return true;
-        };
-        // This entrypoint is suitable for setting up client-specific logic, such as rendering.
+        SpearsClient.sendPacketUniversal = ClientPlayNetworking::send;
     }
 }
